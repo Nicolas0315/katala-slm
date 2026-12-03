@@ -68,8 +68,14 @@ impl PretrainedLlama {
             "unsupported Llama head dimension"
         );
 
-        let tokenizer = Tokenizer::from_file(dir.join("tokenizer.json"))
+        let mut tokenizer = Tokenizer::from_file(dir.join("tokenizer.json"))
             .map_err(|err| anyhow!("cannot load tokenizer.json: {err}"))?;
+        // A saved truncation setting would drop prompt tokens before the context check,
+        // and saved fixed-length padding would reach the model without an attention mask.
+        tokenizer
+            .with_truncation(None)
+            .map_err(|err| anyhow!("cannot disable tokenizer truncation: {err}"))?
+            .with_padding(None);
         ensure!(
             tokenizer.get_vocab_size(true) > 0,
             "tokenizer has no vocabulary"
