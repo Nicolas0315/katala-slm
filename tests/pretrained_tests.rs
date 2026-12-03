@@ -74,6 +74,14 @@ fn random_weights(path: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Maps a decoded word back to its id. Random weights may pick `<unk>` or `<pad>` too.
+fn token_id(word: &str) -> Option<u32> {
+    vocab()
+        .get(word)
+        .and_then(Value::as_u64)
+        .map(|id| id as u32)
+}
+
 fn options(max_new_tokens: usize) -> GenerateOptions {
     GenerateOptions {
         max_new_tokens,
@@ -127,8 +135,12 @@ fn returns_only_the_generated_continuation() -> Result<()> {
     let fx = Fixture::new()?;
     let answer = fx.plain.generate_verified("w2 w3 w4", options(5))?.answer;
     let words: Vec<&str> = answer.split_whitespace().collect();
+    // The prompt has three words, so an echoed prompt would make eight.
     assert_eq!(words.len(), 5, "answer was {answer:?}");
-    assert!(words.iter().all(|w| w.starts_with('w')));
+    assert!(
+        words.iter().all(|w| token_id(w).is_some()),
+        "answer was {answer:?}"
+    );
     Ok(())
 }
 
@@ -136,7 +148,7 @@ fn returns_only_the_generated_continuation() -> Result<()> {
 fn stops_at_the_checkpoint_eos_token() -> Result<()> {
     let fx = Fixture::new()?;
     let first = fx.plain.generate_verified("w2 w3", options(1))?.answer;
-    let eos: u32 = first.trim().trim_start_matches('w').parse()?;
+    let eos = token_id(first.trim()).expect("first generated word is in the vocabulary");
     let with_eos = fx.variant("eos", json!(eos), tokenizer(Value::Null, Value::Null))?;
     assert_eq!(with_eos.generate_verified("w2 w3", options(5))?.answer, "");
     Ok(())
