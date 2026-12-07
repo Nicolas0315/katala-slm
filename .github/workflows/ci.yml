@@ -13,7 +13,7 @@ jobs:
   # and the operator's own home paths reached the published tree anyway. Running it
   # as a job is the difference between a checklist item and a gate.
   no-instance-data:
-    uses: katalalab/.github/.github/workflows/instance-data-gate.yml@main
+    uses: Nicolas0315/katala-os/.github/workflows/instance-data-gate.yml@b37488249009684611089d8b6a83e6fa4e37be91
 
   test:
     name: cargo test
